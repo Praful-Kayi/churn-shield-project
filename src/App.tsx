@@ -6,6 +6,7 @@ import { ModelsUpliftPage } from './components/ModelsUpliftPage';
 import { OfferOptimizerPage } from './components/OfferOptimizerPage';
 import { OverviewPage } from './components/OverviewPage';
 import { Sidebar } from './components/Sidebar';
+import { InlineBudgetEditor } from './components/InlineBudgetEditor';
 import {
   DEFAULT_OPTIMIZER_CONSTRAINTS,
   DEFAULT_RETENTION_OFFERS,
@@ -22,7 +23,7 @@ import type {
   UpliftModelType,
 } from './types/domain';
 import { generateSeedCampaigns } from './utils/abTesting';
-import { formatINRCompact } from './utils/currency';
+import { BUDGET_MAX_INR, BUDGET_MIN_INR } from './utils/currency';
 import { evaluateModels } from './utils/mlEngine';
 import { runOfferOptimization } from './utils/optimizer';
 import {
@@ -98,6 +99,11 @@ export default function App() {
 
   const handleModelChange = (model: UpliftModelType) => {
     setConstraints((prev) => ({ ...prev, upliftModel: model }));
+  };
+
+  const handleBudgetChange = (budgetINR: number) => {
+    const clamped = Math.max(BUDGET_MIN_INR, Math.min(BUDGET_MAX_INR, Math.round(budgetINR)));
+    setConstraints((prev) => ({ ...prev, totalBudgetINR: clamped }));
   };
 
   const handleSaveOffer = (offer: RetentionOffer) => {
@@ -206,13 +212,15 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex items-center gap-4 shrink-0 text-xs text-[#64748B]">
-            <span className="hidden sm:inline whitespace-nowrap">
-              Budget:{' '}
-              <span className="font-mono font-medium text-[#0F172A] tabular-nums">
-                {formatINRCompact(constraints.totalBudgetINR)}
-              </span>
-            </span>
+          <div className="flex items-center gap-3 shrink-0 text-xs text-[#64748B]">
+            <InlineBudgetEditor
+              id="header-budget-editor"
+              prefix="Budget:"
+              hidePrefixOnMobile
+              value={constraints.totalBudgetINR}
+              onChange={handleBudgetChange}
+              ariaLabel="Edit campaign budget in INR"
+            />
             <button
               type="button"
               onClick={() =>
@@ -235,9 +243,7 @@ export default function App() {
               campaigns={campaigns}
               upliftModel={constraints.upliftModel}
               totalBudgetINR={constraints.totalBudgetINR}
-              onQuickBudgetChange={(budget) =>
-                setConstraints((prev) => ({ ...prev, totalBudgetINR: budget }))
-              }
+              onQuickBudgetChange={handleBudgetChange}
               onNavigate={setActivePage}
             />
           )}

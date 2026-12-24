@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   BookmarkPlus,
   CheckCircle2,
@@ -28,7 +28,14 @@ import type {
   RetentionOffer,
   SavedScenario,
 } from '../types/domain';
-import { formatINR, formatINRCompact, formatPercent } from '../utils/currency';
+import {
+  BUDGET_MAX_INR,
+  BUDGET_MIN_INR,
+  formatINR,
+  formatINRCompact,
+  formatPercent,
+  parseBudgetINR,
+} from '../utils/currency';
 import { exportAssignmentsCSV } from '../utils/exportReports';
 import { computeBudgetFrontier, getOfferTotalCost } from '../utils/optimizer';
 import { MetricStat } from './MetricStat';
@@ -77,6 +84,14 @@ export const OfferOptimizerPage: React.FC<OfferOptimizerPageProps> = ({
   const [frontierMode, setFrontierMode] = useState<'value' | 'roi'>('value');
   const [scenarioName, setScenarioName] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
+  const [budgetFocused, setBudgetFocused] = useState(false);
+  const [budgetDraft, setBudgetDraft] = useState(String(constraints.totalBudgetINR));
+
+  useEffect(() => {
+    if (!budgetFocused) {
+      setBudgetDraft(String(constraints.totalBudgetINR));
+    }
+  }, [constraints.totalBudgetINR, budgetFocused]);
 
   const showNotice = (msg: string) => {
     setNotice(msg);
@@ -232,21 +247,62 @@ export const OfferOptimizerPage: React.FC<OfferOptimizerPageProps> = ({
               <label htmlFor="total-budget-input" className="text-xs font-medium text-[#0F172A]">
                 Total Campaign Budget (₹)
               </label>
-              <input
-                id="total-budget-input"
-                type="number"
-                min={10000}
-                max={2000000}
-                step={10000}
-                value={constraints.totalBudgetINR}
-                onChange={(e) =>
-                  updateConstraint(
-                    'totalBudgetINR',
-                    Math.max(10000, Math.min(2000000, Number(e.target.value) || 10000)),
-                  )
-                }
-                className="w-32 rounded border border-[#E4E7EC] px-2 py-1 text-right font-mono text-xs tabular-nums text-[#0F172A]"
-              />
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-mono text-[#64748B] tabular-nums hidden sm:inline">
+                  {formatINRCompact(constraints.totalBudgetINR)}
+                </span>
+                <div className="inline-flex items-center rounded border border-[#E4E7EC] bg-white px-2 py-1 focus-within:border-[#0F5C5C] focus-within:ring-1 focus-within:ring-[#0F5C5C]/25">
+                  <span className="text-xs font-mono text-[#64748B] mr-1">₹</span>
+                  <input
+                    id="total-budget-input"
+                    type="text"
+                    inputMode="decimal"
+                    value={budgetDraft}
+                    onFocus={(e) => {
+                      setBudgetFocused(true);
+                      e.target.select();
+                    }}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setBudgetDraft(next);
+                      const stripped = next.trim().replace(/₹|inr|[,\s_]/gi, '');
+                      if (/^\d+(\.\d+)?$/.test(stripped)) {
+                        const raw = Number(stripped);
+                        if (Number.isFinite(raw) && raw >= BUDGET_MIN_INR && raw <= BUDGET_MAX_INR) {
+                          updateConstraint('totalBudgetINR', Math.round(raw));
+                        }
+                      }
+                    }}
+                    onBlur={() => {
+                      setBudgetFocused(false);
+                      const parsed = parseBudgetINR(budgetDraft, BUDGET_MIN_INR, BUDGET_MAX_INR);
+                      if (parsed !== null) {
+                        updateConstraint('totalBudgetINR', parsed);
+                        setBudgetDraft(String(parsed));
+                      } else {
+                        setBudgetDraft(String(constraints.totalBudgetINR));
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        const parsed = parseBudgetINR(budgetDraft, BUDGET_MIN_INR, BUDGET_MAX_INR);
+                        if (parsed !== null) {
+                          updateConstraint('totalBudgetINR', parsed);
+                          setBudgetDraft(String(parsed));
+                        } else {
+                          setBudgetDraft(String(constraints.totalBudgetINR));
+                        }
+                        e.currentTarget.blur();
+                      } else if (e.key === 'Escape') {
+                        setBudgetDraft(String(constraints.totalBudgetINR));
+                        e.currentTarget.blur();
+                      }
+                    }}
+                    placeholder="250000 or 2.5L"
+                    className="w-24 bg-transparent text-right font-mono text-xs tabular-nums text-[#0F172A] outline-none"
+                  />
+                </div>
+              </div>
             </div>
             <input
               aria-label="Total campaign budget slider"
@@ -254,14 +310,14 @@ export const OfferOptimizerPage: React.FC<OfferOptimizerPageProps> = ({
               min={25000}
               max={1000000}
               step={5000}
-              value={Math.min(1000000, constraints.totalBudgetINR)}
+              value={Math.min(1000000, Math.max(25000, constraints.totalBudgetINR))}
               onChange={(e) => updateConstraint('totalBudgetINR', Number(e.target.value))}
               className="w-full"
             />
             <div className="flex justify-between text-[11px] font-mono text-[#64748B]">
               <span>₹25k</span>
               <span>₹5 L</span>
-              <span>₹10 L</span>
+              <span>₹10 L (max ₹20 L typed)</span>
             </div>
           </div>
 

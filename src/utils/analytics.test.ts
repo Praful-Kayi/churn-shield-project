@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatINR, formatINRCompact, formatINRPdf } from './currency';
+import {
+  BUDGET_MAX_INR,
+  BUDGET_MIN_INR,
+  formatINR,
+  formatINRCompact,
+  formatINRPdf,
+  parseBudgetINR,
+} from './currency';
 import { DEFAULT_CUSTOMER_FILTERS, filterAndSortCustomers } from './filtering';
 import {
   DEFAULT_OPTIMIZER_CONSTRAINTS,
@@ -40,6 +47,21 @@ test('INR currency formatting uses Indian numbering and PDF-safe prefix', () => 
   assert.equal(formatINRCompact(250000), '₹2.50 L');
   assert.equal(formatINRCompact(15000000), '₹1.50 Cr');
   assert.equal(formatINRPdf(250000), 'INR 2,50,000');
+});
+
+test('parseBudgetINR handles raw digits, commas, suffixes, bounds, and invalid input', () => {
+  assert.equal(parseBudgetINR('400000'), 400000);
+  assert.equal(parseBudgetINR('₹3,50,000'), 350000);
+  assert.equal(parseBudgetINR('INR 2,75,500'), 275500);
+  assert.equal(parseBudgetINR('4.5L'), 450000);
+  assert.equal(parseBudgetINR('3.25 lakhs'), 325000);
+  assert.equal(parseBudgetINR('80k'), 80000);
+  assert.equal(parseBudgetINR('1.5Cr'), BUDGET_MAX_INR);
+  assert.equal(parseBudgetINR('500'), BUDGET_MIN_INR);
+  assert.equal(parseBudgetINR(''), null);
+  assert.equal(parseBudgetINR('abc'), null);
+  assert.equal(parseBudgetINR('-50000'), null);
+  assert.equal(parseBudgetINR('0'), null);
 });
 
 test('telco dataset generator is deterministic and priced in INR', () => {

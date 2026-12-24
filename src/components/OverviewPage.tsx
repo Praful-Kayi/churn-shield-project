@@ -23,6 +23,7 @@ import type {
 } from '../types/domain';
 import { formatINR, formatINRCompact, formatPercent } from '../utils/currency';
 import { getCityRiskBreakdown, getSegmentCounts } from '../utils/mlEngine';
+import { InlineBudgetEditor } from './InlineBudgetEditor';
 import { MetricStat } from './MetricStat';
 
 interface OverviewPageProps {
@@ -131,17 +132,21 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
         aria-label="Quick campaign budget sensitivity"
         className="bg-white border border-[#E4E7EC] rounded-lg px-5 py-3.5 flex flex-col md:flex-row md:items-center gap-4"
       >
-        <div className="md:w-64 shrink-0">
-          <div className="flex items-center justify-between text-xs">
-            <label htmlFor="overview-budget-slider" className="font-semibold text-[#0F172A]">
+        <div className="md:w-72 shrink-0">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <label htmlFor="overview-budget-slider" className="font-semibold text-[#0F172A] whitespace-nowrap">
               Live Budget Sensitivity
             </label>
-            <span className="font-mono font-semibold text-[#0F5C5C] tabular-nums">
-              {formatINRCompact(totalBudgetINR)}
-            </span>
+            <InlineBudgetEditor
+              id="overview-budget-editor"
+              value={totalBudgetINR}
+              onChange={onQuickBudgetChange}
+              ariaLabel="Edit campaign budget from overview"
+              accent
+            />
           </div>
           <p className="text-[11px] text-[#64748B] mt-0.5">
-            Drag to preview live ROI & retention impact
+            Drag slider or click amount to type exact INR (e.g. 4L)
           </p>
         </div>
 

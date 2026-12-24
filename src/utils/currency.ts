@@ -71,3 +71,43 @@ export function formatPercent(ratioOrPercent: number, decimals = 1, isRatio = tr
   if (!Number.isFinite(val)) return '0.0%';
   return `${val.toFixed(decimals)}%`;
 }
+
+export const BUDGET_MIN_INR = 10_000;
+export const BUDGET_MAX_INR = 2_000_000;
+
+/**
+ * Parse a user-entered INR budget string into a clamped integer rupee amount.
+ * Accepts plain digits, commas, ₹/INR prefixes, and k / L / lakh / Cr suffixes.
+ * Returns null if the input cannot be parsed as a positive finite number.
+ */
+export function parseBudgetINR(
+  raw: string,
+  min = BUDGET_MIN_INR,
+  max = BUDGET_MAX_INR,
+): number | null {
+  const cleaned = raw
+    .trim()
+    .toLowerCase()
+    .replace(/₹|inr/g, '')
+    .replace(/[,\s_]/g, '');
+
+  if (!cleaned) return null;
+
+  const match = cleaned.match(/^(\d+(?:\.\d+)?)(k|l|lac|lacs|lakh|lakhs|cr|crore|crores)?$/);
+  if (!match) return null;
+
+  const numeric = Number(match[1]);
+  if (!Number.isFinite(numeric) || numeric <= 0) return null;
+
+  const suffix = match[2];
+  let multiplier = 1;
+  if (suffix === 'k') multiplier = 1_000;
+  else if (suffix && suffix.startsWith('l')) multiplier = 100_000;
+  else if (suffix && suffix.startsWith('c')) multiplier = 10_000_000;
+
+  const amount = Math.round(numeric * multiplier);
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+
+  return Math.max(min, Math.min(max, amount));
+}
+
