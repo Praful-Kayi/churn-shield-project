@@ -1,0 +1,6 @@
+{
+  "name": "ChurnShield — Telecom Retention Decisioning Platform",
+  "description": "Telecom customer churn prediction, uplift modeling, budget-constrained retention offer optimization, and A/B campaign experimentation platform with INR analytics and CSV/PDF reporting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
